@@ -1,0 +1,454 @@
+═══════════════════════════════════════════════════════════════════════════════
+                            FAST COFFEE - E-COMMERCE
+                    Documento de Presentación (5 minutos)
+═══════════════════════════════════════════════════════════════════════════════
+
+1. VISIÓN GENERAL DEL PROYECTO
+───────────────────────────────────────────────────────────────────────────────
+
+Fast Coffee es una aplicación e-commerce básica para venta de productos de café
+con funcionalidades esenciales: registro/login, catálogo de productos, gestión
+de stock automática y creación de pedidos.
+
+Tecnologías principales:
+  • Frontend: React + TypeScript + Vite
+  • Backend: Node.js + Express
+  • Base de datos: SQLite
+  • Estilo: CSS puro con animaciones
+
+───────────────────────────────────────────────────────────────────────────────
+
+2. ARQUITECTURA DEL PROYECTO
+───────────────────────────────────────────────────────────────────────────────
+
+Estructura de carpetas:
+  ├── Db/              → Esquema SQL y scripts de inicialización
+  ├── Backend/         → API REST (Express + SQLite)
+  └── Frontend/        → Interfaz de usuario (React + TypeScript)
+
+Flujo de datos:
+  Frontend (React) → API REST (Express) → SQLite Database
+
+───────────────────────────────────────────────────────────────────────────────
+
+3. BASE DE DATOS - SQLite
+───────────────────────────────────────────────────────────────────────────────
+
+¿POR QUÉ SQLite?
+  ✅ Sin servidor de base de datos (archivo local)
+  ✅ Configuración mínima (cero dependencias externas)
+  ✅ Ideal para desarrollo y prototipos rápidos
+  ✅ Portabilidad (un solo archivo .db)
+  ✅ Soporte completo de SQL (triggers, vistas, transacciones)
+  ✅ Adecuado para proyectos pequeños/medianos
+
+ESQUEMA DE BASE DE DATOS:
+
+Tablas principales:
+  1. users
+     - Almacena usuarios (email, password_hash, role)
+     - Roles: 'customer' o 'admin'
+     - Índice en email para búsquedas rápidas
+
+  2. sessions
+     - Tokens de sesión (UUID)
+     - Expiración automática
+     - Relación con users (CASCADE DELETE)
+
+  3. products
+     - Catálogo de productos
+     - Precios en centavos (price_cents)
+     - Stock y estado activo/inactivo
+     - Timestamps automáticos
+
+  4. orders
+     - Pedidos de usuarios
+     - Estados: 'pending', 'paid', 'cancelled'
+     - Total calculado automáticamente
+
+  5. order_items
+     - Items dentro de cada pedido
+     - Relación con products y orders
+     - Precio unitario al momento de la compra
+
+TRIGGERS AUTOMÁTICOS (Lógica de negocio en la BD):
+
+  1. trg_order_items_before_insert_check_stock
+     → Valida que haya stock suficiente antes de agregar items
+     → Previene ventas sin inventario
+
+  2. trg_order_items_after_insert_update_stock_total
+     → Descuenta stock automáticamente al crear pedido
+     → Calcula total del pedido sumando items
+
+  3. trg_order_items_after_update_adjust_stock_total
+     → Ajusta stock si se modifica cantidad de items
+     → Recalcula total del pedido
+
+  4. trg_order_items_after_delete_restore_stock_total
+     → Restaura stock si se elimina un item
+     → Resta del total del pedido
+
+  5. trg_products_after_stock_change_toggle_active
+     → Desactiva producto automáticamente si stock llega a 0
+     → Evita mostrar productos sin inventario
+
+  6. trg_products_touch_updated_at
+     → Actualiza timestamp automáticamente en cambios
+
+VISTA: v_products_available
+  → Filtra solo productos con stock > 0 y activos
+  → Simplifica consultas del frontend
+
+VENTAJAS DE ESTA ARQUITECTURA:
+  • Lógica de negocio en la BD (más segura, consistente)
+  • Prevención de errores de stock a nivel de base de datos
+  • No se puede vender sin stock (validación automática)
+  • Cálculos automáticos (totales, stock)
+
+───────────────────────────────────────────────────────────────────────────────
+
+4. BACKEND - Express API
+───────────────────────────────────────────────────────────────────────────────
+
+TECNOLOGÍAS:
+  • Express.js - Framework web
+  • SQLite3 - Driver de base de datos
+  • bcryptjs - Hashing de contraseñas
+  • uuid - Generación de tokens de sesión
+  • helmet - Seguridad HTTP
+  • cors - Control de acceso entre dominios
+
+ENDPOINTS PRINCIPALES:
+
+AUTHENTICATION:
+  POST /auth/register
+    → Registra nuevo usuario
+    → Valida email único
+    → Hash de contraseña con bcrypt
+    → Retorna token de sesión
+
+  POST /auth/login
+    → Autentica usuario
+    → Compara contraseña (bcrypt o texto plano para desarrollo)
+    → Crea sesión con expiración (7 días)
+    → Retorna token Bearer
+
+  POST /auth/logout
+    → Elimina sesión del token
+    → Requiere autenticación
+
+  GET /auth/me
+    → Obtiene información del usuario actual
+    → Requiere autenticación
+
+PRODUCTS:
+  GET /products
+    → Lista productos disponibles (usa vista v_products_available)
+    → Público (no requiere auth)
+
+  POST /products
+    → Crea nuevo producto
+    → Solo administradores
+    → Valida datos de entrada
+
+ORDERS:
+  POST /orders
+    → Crea nuevo pedido
+    → Requiere autenticación
+    → Usa transacciones para atomicidad
+    → Valida stock antes de crear
+    → Descuenta inventario automáticamente (via triggers)
+
+MIDDLEWARE DE SEGURIDAD:
+
+  1. authMiddleware
+     → Valida token Bearer en header Authorization
+     → Verifica expiración de sesión
+     → Inyecta req.user con datos del usuario
+
+  2. adminOnly
+     → Verifica que usuario tenga role 'admin'
+     → Protege endpoints administrativos
+
+  3. helmet()
+     → Headers de seguridad HTTP
+     → Protección XSS, clickjacking, etc.
+
+  4. CORS
+     → Solo permite requests desde origen configurado
+     → Previene acceso no autorizado
+
+VALIDACIÓN DE DATOS:
+  • Validación de tipos en todos los endpoints
+  • Sanitización de inputs
+  • Manejo de errores estructurado
+  • Respuestas HTTP apropiadas (400, 401, 403, 404, 500)
+
+TRANSACCIONES:
+  • Creación de pedidos usa transacciones SQL
+  • Rollback automático en caso de error
+  • Garantiza consistencia de datos
+
+───────────────────────────────────────────────────────────────────────────────
+
+5. FRONTEND - React + TypeScript
+───────────────────────────────────────────────────────────────────────────────
+
+ARQUITECTURA:
+  • Componentes funcionales con Hooks
+  • TypeScript para type safety
+  • Estado local con useState
+  • Efectos con useEffect para carga de datos
+  • Memoización con useMemo para cálculos
+
+COMPONENTES PRINCIPALES:
+
+  1. App.tsx (Componente raíz)
+     → Maneja estado global (auth, productos, carrito)
+     → Controla navegación entre páginas
+     → Gestiona autenticación y pedidos
+
+  2. Header.tsx
+     → Barra de navegación sticky
+     → Logo clickeable (vuelve a inicio)
+     → Menú de navegación (Inicio, Sobre Nosotros, Carrito, Ajustes)
+     → Botón de login/register
+     → Badge de cantidad de items en carrito
+     → Menú hamburguesa responsive
+
+  3. Pages.tsx
+     → Inicio: Catálogo de productos con animaciones
+     → SobreNosotros: Placeholder (próximamente)
+     → Carrito: Placeholder (próximamente)
+     → Ajustes: Placeholder (próximamente)
+
+FUNCIONALIDADES:
+
+  Autenticación:
+    • Modal colapsable para login/register
+    • Almacenamiento de token en localStorage
+    • Persistencia de sesión entre recargas
+    • Indicador visual de estado de sesión
+
+  Catálogo de productos:
+    • Grid responsivo con animaciones fade-in escalonadas
+    • Cards con hover effects suaves
+    • Input de cantidades con validación
+    • Precios formateados en COP (pesos colombianos)
+    • Indicador de stock disponible
+
+  Carrito de compras:
+    • Resumen sticky en la parte inferior
+    • Cálculo automático de total
+    • Botón de crear pedido (requiere auth)
+    • Feedback visual al crear pedido
+
+  Navegación:
+    • Routing interno con estado
+    • Indicador de página activa
+    • Secciones futuras deshabilitadas con tooltip
+
+ESTILOS Y ANIMACIONES:
+
+  Diseño:
+    • Minimalista con paleta de colores café
+    • Glassmorphism en secciones de auth
+    • Sombras suaves y bordes redondeados
+    • Tipografía system-ui
+
+  Animaciones:
+    • Fade-in escalonado para productos (delay por item)
+    • Hover effects en cards (elevación y sombra)
+    • Línea superior animada en hover
+    • Transiciones suaves en botones e inputs
+    • Slide-down para menú móvil
+
+  Responsive:
+    • Grid adaptativo (auto-fill)
+    • Menú hamburguesa en móviles
+    • Carrito sticky adaptado para móviles
+
+UTILIDADES:
+
+  formatPriceCOP(cents)
+    → Formatea precios en pesos colombianos
+    → Usa Intl.NumberFormat para localización
+    → Formato: $25.000 COP
+
+API CLIENT (api.ts):
+  • Funciones async para cada endpoint
+  • Manejo de errores
+  • TypeScript types para respuestas
+
+───────────────────────────────────────────────────────────────────────────────
+
+6. FLUJO DE USUARIO PRINCIPAL
+───────────────────────────────────────────────────────────────────────────────
+
+1. Usuario visita la página
+   → Frontend carga productos desde GET /products
+   → Muestra catálogo con animaciones
+
+2. Usuario selecciona productos
+   → Agrega cantidades en inputs
+   → Carrito se actualiza automáticamente
+
+3. Usuario intenta crear pedido
+   → Si no está autenticado: muestra modal de login
+   → Si está autenticado: envía POST /orders
+
+4. Backend procesa pedido
+   → Valida stock (trigger en BD)
+   → Crea orden en transacción
+   → Descuenta stock automáticamente
+   → Calcula total automáticamente
+
+5. Frontend muestra confirmación
+   → Mensaje de éxito
+   → Limpia carrito
+   → Actualiza UI
+
+───────────────────────────────────────────────────────────────────────────────
+
+7. SEGURIDAD Y BUENAS PRÁCTICAS
+───────────────────────────────────────────────────────────────────────────────
+
+BACKEND:
+  ✅ Helmet para headers de seguridad
+  ✅ CORS configurado para origen específico
+  ✅ Validación de tipos en todos los inputs
+  ✅ Bcrypt para hashing de contraseñas
+  ✅ Tokens de sesión con expiración
+  ✅ Middleware de autenticación
+  ✅ Roles (admin/customer)
+  ✅ Transacciones para operaciones críticas
+
+BASE DE DATOS:
+  ✅ Foreign keys habilitadas
+  ✅ Constraints CHECK para validación
+  ✅ Triggers para lógica de negocio
+  ✅ Índices para performance
+  ✅ Validación de stock a nivel de BD
+
+FRONTEND:
+  ✅ TypeScript para type safety
+  ✅ Validación de inputs
+  ✅ Manejo de errores
+  ✅ Sanitización de datos antes de enviar
+
+───────────────────────────────────────────────────────────────────────────────
+
+8. DECISIONES DE DISEÑO
+───────────────────────────────────────────────────────────────────────────────
+
+SQLite sobre PostgreSQL/MySQL:
+  • Proyecto básico/pequeño
+  • Desarrollo rápido sin configuración
+  • Archivo único fácil de respaldar
+  • Suficiente para MVP
+
+React sin Router:
+  • Navegación simple con estado
+  • Sin dependencias adicionales
+  • Más ligero para prototipo
+
+CSS puro sin frameworks:
+  • Control total del diseño
+  • Sin dependencias pesadas
+  • Animaciones personalizadas
+  • Bundle más pequeño
+
+Precios en centavos:
+  • Precisión en cálculos
+  • Evita problemas de punto flotante
+  • Estándar en e-commerce
+
+───────────────────────────────────────────────────────────────────────────────
+
+9. PRÓXIMOS PASOS / MEJORAS FUTURAS
+───────────────────────────────────────────────────────────────────────────────
+
+PENDIENTES:
+  • Implementar página de Carrito completa
+  • Página de Sobre Nosotros con información
+  • Panel de Ajustes de usuario
+  • Historial de pedidos
+  • Panel de administración para productos
+  • Búsqueda y filtros de productos
+  • Paginación
+  • Imágenes de productos
+  • Pasarela de pago
+  • Notificaciones por email
+
+MEJORAS TÉCNICAS:
+  • Migrar a React Router para navegación
+  • Agregar tests unitarios
+  • Implementar cache de productos
+  • Agregar rate limiting
+  • Logs estructurados
+  • Migración a PostgreSQL si escala
+
+───────────────────────────────────────────────────────────────────────────────
+
+10. RESUMEN PARA PRESENTACIÓN
+───────────────────────────────────────────────────────────────────────────────
+
+PUNTOS CLAVE (5 minutos):
+
+1. PROYECTO (30 seg)
+   → E-commerce básico para café
+   → React + Express + SQLite
+   → Diseño minimalista y funcional
+
+2. BASE DE DATOS (1 min)
+   → SQLite: rápido, sin servidor, ideal para MVP
+   → 5 tablas principales con relaciones
+   → 6 triggers automáticos para lógica de negocio
+   → Stock se descuenta automáticamente
+   → No se puede vender sin inventario
+
+3. BACKEND (1.5 min)
+   → API REST con Express
+   → 7 endpoints principales
+   → Autenticación con tokens
+   → Seguridad: helmet, CORS, validación
+   → Transacciones para pedidos
+
+4. FRONTEND (1.5 min)
+   → React con TypeScript
+   → Componentes modulares
+   → Animaciones suaves
+   → Responsive design
+   → Precios en COP
+
+5. FUNCIONALIDADES (30 seg)
+   → Login/Register
+   → Catálogo de productos
+   → Carrito de compras
+   → Creación de pedidos
+   → Gestión automática de stock
+
+6. CIERRE (30 seg)
+   → Proyecto funcional y escalable
+   → Base sólida para mejoras futuras
+   → Código limpio y documentado
+
+───────────────────────────────────────────────────────────────────────────────
+
+ESTADÍSTICAS DEL PROYECTO:
+  • Backend: ~200 líneas
+  • Frontend: ~400 líneas
+  • Base de datos: ~160 líneas SQL
+  • Total: ~760 líneas de código
+  • Tiempo estimado de desarrollo: 1-2 días
+
+───────────────────────────────────────────────────────────────────────────────
+
+CONTACTO / INFORMACIÓN:
+  Este documento resume la arquitectura y decisiones técnicas del proyecto
+  Fast Coffee. Para más detalles, revisar el código fuente en las carpetas
+  Backend/, Frontend/ y Db/.
+
+═══════════════════════════════════════════════════════════════════════════════
+
