@@ -65,13 +65,61 @@ export function Ajustes() {
   );
 }
 
-export function Carrito() {
+interface CarritoProps {
+  products: Product[];
+  qty: Record<number, number>;
+  onQtyChange: (id: number, value: number) => void;
+  total: number;
+  formatPrice: (cents: number) => string;
+  onCreateOrder: () => void;
+  orderSuccess: boolean;
+}
+
+export function Carrito({ products, qty, onQtyChange, total, formatPrice, onCreateOrder, orderSuccess }: CarritoProps) {
+  const items = products.filter(p => (qty[p.id] || 0) > 0);
+
   return (
     <section className="page-placeholder">
       <h2 className="section-title">Carrito de Compras</h2>
-      <div className="placeholder-content">
-        <p>Esta sección estará disponible próximamente.</p>
-      </div>
+      {items.length === 0 ? (
+        <div className="placeholder-content">
+          <p>No tienes productos en el carrito todavía.</p>
+        </div>
+      ) : (
+        <div className="placeholder-content">
+          <div className="cart-items">
+            {items.map(p => (
+              <div key={p.id} className="cart-item">
+                <div className="cart-item-main">
+                  <div className="cart-item-name">{p.name}</div>
+                  <div className="cart-item-price">{formatPrice(p.price_cents)}</div>
+                </div>
+                <div className="cart-item-controls">
+                  <input
+                    type="number"
+                    min={0}
+                    max={p.stock}
+                    value={qty[p.id] || 0}
+                    onChange={e => onQtyChange(p.id, Number(e.target.value))}
+                  />
+                  <span className="cart-item-subtotal">
+                    Subtotal: {formatPrice((qty[p.id] || 0) * p.price_cents)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="cart-footer">
+            <div className="cart-footer-total">
+              <span>Total:</span>
+              <strong>{formatPrice(total)}</strong>
+            </div>
+            <button className="btn" onClick={onCreateOrder}>
+              {orderSuccess ? '✓ Pedido creado' : 'Pagar ahora'}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

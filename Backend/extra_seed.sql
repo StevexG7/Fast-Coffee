@@ -18,4 +18,9 @@
  SELECT 'Café en grano', 'Tostado medio, bolsa 500g', 1500, 18, 1
  WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Café en grano');
 
+-- Aumentar stock de todos los productos a 1000 unidades para pruebas
+UPDATE products
+SET stock = 1000
+WHERE stock < 1000;
+
 

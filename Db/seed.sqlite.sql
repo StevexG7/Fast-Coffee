@@ -6,20 +6,20 @@
  WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'nitsongarcia@gmail.com');
 
  -- Productos demo (idempotentes por nombre)
- INSERT INTO products (name, description, price_cents, stock, is_active)
- SELECT 'Café Espresso', 'Shot de espresso intenso', 250, 25, 1
+INSERT INTO products (name, description, price_cents, stock, is_active)
+SELECT 'Café Espresso', 'Shot de espresso intenso (aprox. 30 ml)', 600000, 25, 1
  WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Café Espresso');
 
  INSERT INTO products (name, description, price_cents, stock, is_active)
- SELECT 'Capuchino', 'Café con leche espumosa', 350, 15, 1
+SELECT 'Capuchino', 'Café con leche espumosa 12 oz', 950000, 15, 1
  WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Capuchino');
 
  INSERT INTO products (name, description, price_cents, stock, is_active)
- SELECT 'Latte Vainilla', 'Latte sabor vainilla', 400, 10, 1
+SELECT 'Latte Vainilla', 'Latte sabor vainilla 12 oz', 1050000, 10, 1
  WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Latte Vainilla');
 
  INSERT INTO products (name, description, price_cents, stock, is_active)
- SELECT 'Cold Brew', 'Café en frío, 500ml', 450, 8, 1
+SELECT 'Cold Brew', 'Café en frío, 500 ml', 1150000, 8, 1
  WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Cold Brew');
 
  -- Optional example order to test stock + totals (solo si no existe un pedido reciente de este usuario)

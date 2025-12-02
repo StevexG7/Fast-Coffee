@@ -10,7 +10,14 @@ export type Product = {
 
 export async function apiGetProducts(): Promise<Product[]> {
   const res = await fetch(`${BASE}/products`);
-  if (!res.ok) throw new Error('Failed products');
+  if (!res.ok) {
+    let message = 'No se pudieron cargar los productos';
+    try {
+      const data = await res.json();
+      if (data?.error) message = data.error;
+    } catch {}
+    throw new Error(message);
+  }
   return res.json();
 }
 
@@ -20,7 +27,14 @@ export async function apiRegister(email: string, password: string, fullName?: st
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, fullName })
   });
-  if (!res.ok) throw new Error('Failed register');
+  if (!res.ok) {
+    let message = 'No se pudo registrar';
+    try {
+      const data = await res.json();
+      if (data?.error) message = data.error;
+    } catch {}
+    throw new Error(message);
+  }
   return res.json() as Promise<{ token: string }>;
 }
 
@@ -30,7 +44,14 @@ export async function apiLogin(email: string, password: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password })
   });
-  if (!res.ok) throw new Error('Failed login');
+  if (!res.ok) {
+    let message = 'No se pudo iniciar sesión';
+    try {
+      const data = await res.json();
+      if (data?.error) message = data.error;
+    } catch {}
+    throw new Error(message);
+  }
   return res.json() as Promise<{ token: string }>;
 }
 
@@ -40,7 +61,14 @@ export async function apiCreateOrder(token: string, items: { productId: number; 
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
     body: JSON.stringify({ items })
   });
-  if (!res.ok) throw new Error('Failed order');
+  if (!res.ok) {
+    let message = 'No se pudo crear el pedido';
+    try {
+      const data = await res.json();
+      if (data?.error) message = data.error;
+    } catch {}
+    throw new Error(message);
+  }
   return res.json();
 }
 

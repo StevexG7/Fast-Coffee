@@ -10,9 +10,19 @@ interface HeaderProps {
   onNavChange: (page: NavItem) => void;
   currentPage: NavItem;
   cartItemsCount: number;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
-export default function Header({ token, onAuthClick, onNavChange, currentPage, cartItemsCount }: HeaderProps) {
+export default function Header({
+  token,
+  onAuthClick,
+  onNavChange,
+  currentPage,
+  cartItemsCount,
+  theme,
+  onToggleTheme,
+}: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -49,8 +59,6 @@ export default function Header({ token, onAuthClick, onNavChange, currentPage, c
               onNavChange('carrito');
               setMenuOpen(false);
             }}
-            disabled
-            title="Próximamente"
           >
             Carrito {cartItemsCount > 0 && <span className="cart-badge">{cartItemsCount}</span>}
           </button>
@@ -68,6 +76,13 @@ export default function Header({ token, onAuthClick, onNavChange, currentPage, c
         </nav>
 
         <div className="header-auth">
+          <button
+            className="btn btn-secondary btn-small theme-toggle"
+            type="button"
+            onClick={onToggleTheme}
+          >
+            {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+          </button>
           {token ? (
             <button className="btn btn-secondary btn-small" onClick={onAuthClick}>
               Mi cuenta

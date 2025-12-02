@@ -1,20 +1,27 @@
 .main-header {
-  background: white;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   position: sticky;
   top: 0;
   z-index: 100;
   margin-bottom: 30px;
+  padding: 10px 20px;
+  background: transparent;
 }
 
 .header-container {
   max-width: 1200px;
-  margin: 0 auto;
-  padding: 16px 20px;
+  margin: 10px auto 0 auto;
+  padding: 14px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+  border-radius: 18px;
+  background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.55), transparent 55%),
+    radial-gradient(circle at bottom right, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.98));
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .header-logo {
@@ -42,7 +49,7 @@
   padding: 10px 20px;
   border: none;
   background: transparent;
-  color: #2c2416;
+  color: #e5e7eb;
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
@@ -55,13 +62,14 @@
 }
 
 .nav-item:hover:not(:disabled) {
-  background: #f5f3f0;
-  color: #8b6f47;
+  background: rgba(148, 163, 184, 0.18);
+  color: #facc6b;
 }
 
 .nav-item.active {
-  background: #8b6f47;
-  color: white;
+  background: linear-gradient(135deg, #facc6b, #f97316);
+  color: #111827;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.4), 0 10px 22px rgba(249, 115, 22, 0.55);
 }
 
 .nav-item:disabled {
@@ -77,7 +85,7 @@
 }
 
 .cart-badge {
-  background: #c94a4a;
+  background: #f97316;
   color: white;
   font-size: 11px;
   font-weight: 700;
@@ -111,13 +119,50 @@
 .menu-toggle span {
   width: 24px;
   height: 2px;
-  background: #2c2416;
+  background: #e5e7eb;
   transition: all 0.3s;
   border-radius: 2px;
 }
 
 .menu-toggle:hover span {
+  background: #facc6b;
+}
+
+/* Variantes para modo claro en el header */
+body.theme-light .header-container {
+  background: radial-gradient(circle at top left, rgba(249, 250, 251, 0.95), transparent 55%),
+    radial-gradient(circle at bottom right, #fdfaf6, #f5ebe0);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.15);
+  border-color: rgba(139, 111, 71, 0.35);
+}
+
+body.theme-light .nav-item {
+  color: #2b2114;
+}
+
+body.theme-light .nav-item:hover:not(:disabled) {
+  background: rgba(139, 111, 71, 0.1);
+  color: #111827;
+}
+
+body.theme-light .cart-badge {
+  background: #111827;
+  color: #fef9c3;
+}
+
+body.theme-light .menu-toggle span {
+  background: #111827;
+}
+
+body.theme-light .menu-toggle:hover span {
   background: #8b6f47;
+}
+
+@media (max-width: 768px) {
+  body.theme-light .header-nav {
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  }
 }
 
 @media (max-width: 768px) {
@@ -130,10 +175,10 @@
     top: 100%;
     left: 0;
     right: 0;
-    background: white;
+    background: rgba(15, 23, 42, 0.96);
     flex-direction: column;
     padding: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.65);
     transform: translateY(-100%);
     opacity: 0;
     visibility: hidden;

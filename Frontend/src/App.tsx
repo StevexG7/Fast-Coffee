@@ -6,6 +6,7 @@ import { Inicio, SobreNosotros, Ajustes, Carrito } from './components/Pages';
 import './App.css';
 
 type Page = 'inicio' | 'sobre-nosotros' | 'ajustes' | 'carrito';
+type Theme = 'light' | 'dark';
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -19,6 +20,17 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [currentPage, setCurrentPage] = useState<Page>('inicio');
+  const [theme, setTheme] = useState<Theme>(() => {
+    const stored = localStorage.getItem('fc_theme') as Theme | null;
+    return stored || 'dark';
+  });
+
+  // Sincronizar clase del tema con el body
+  useEffect(() => {
+    document.body.classList.remove('theme-light', 'theme-dark');
+    document.body.classList.add(theme === 'dark' ? 'theme-dark' : 'theme-light');
+    localStorage.setItem('fc_theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     (async () => {
@@ -59,8 +71,9 @@ export default function App() {
       setEmail('');
       setPassword('');
       setFullName('');
-    } catch {
-      alert('Error al registrar');
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Error al registrar';
+      alert(msg);
     }
   }
 
@@ -72,8 +85,9 @@ export default function App() {
       setAuthOpen(false);
       setEmail('');
       setPassword('');
-    } catch {
-      alert('Error de login');
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Error de login';
+      alert(msg);
     }
   }
 
@@ -102,6 +116,18 @@ export default function App() {
     }
   }
 
+  function goToCart() {
+    if (!token) {
+      setAuthOpen(true);
+      return;
+    }
+    setCurrentPage('carrito');
+  }
+
+  const handleToggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
   return (
     <div className="app">
       <Header
@@ -110,6 +136,8 @@ export default function App() {
         onNavChange={setCurrentPage}
         currentPage={currentPage}
         cartItemsCount={cartItemsCount}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {authOpen && (
@@ -167,7 +195,17 @@ export default function App() {
 
       {currentPage === 'sobre-nosotros' && <SobreNosotros />}
       {currentPage === 'ajustes' && <Ajustes />}
-      {currentPage === 'carrito' && <Carrito />}
+      {currentPage === 'carrito' && (
+        <Carrito
+          products={products}
+          qty={qty}
+          onQtyChange={setProductQty}
+          total={total}
+          formatPrice={formatPriceCOP}
+          onCreateOrder={createOrder}
+          orderSuccess={orderSuccess}
+        />
+      )}
 
       {hasItems && currentPage === 'inicio' && (
         <div className="cart-summary">
@@ -177,10 +215,10 @@ export default function App() {
           </div>
           <button
             className="btn cart-button"
-            onClick={createOrder}
+            onClick={goToCart}
             disabled={!token}
           >
-            {orderSuccess ? '✓ Pedido creado' : 'Crear pedido'}
+            Ver carrito
           </button>
         </div>
       )}
